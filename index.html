@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🚀 Laravel Post-Deployment Checklist — Enhanced</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0b0e14;
+    --surface: #13171f;
+    --surface2: #1a1f2b;
+    --border: #252c3a;
+    --accent: #4fffb0;
+    --accent2: #38b2ff;
+    --accent3: #ff6b6b;
+    --accent4: #ffd166;
+    --accent5: #c084fc;
+    --text: #e4eaf5;
+    --muted: #6b7898;
+    --done-bg: #0d2b1e;
+    --radius: 10px;
+    --new-badge: rgba(192,132,252,0.15);
+    --new-badge-border: rgba(192,132,252,0.3);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 0 0 80px;
+  }
+
+  header {
+    background: linear-gradient(135deg, #0d1220 0%, #111827 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 40px 24px 32px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 70% 80% at 50% -20%, rgba(79,255,176,0.08) 0%, transparent 70%);
+  }
+  header h1 {
+    font-size: clamp(1.6rem, 4vw, 2.8rem);
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    position: relative;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    position: relative;
+  }
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    background: var(--new-badge);
+    border: 1px solid var(--new-badge-border);
+    color: var(--accent5);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    padding: 4px 12px;
+    border-radius: 99px;
+    position: relative;
+  }
+
+  .progress-wrap {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .progress-bar-bg {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 99px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+  .progress-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent);
+    white-space: nowrap;
+    min-width: 80px;
+    text-align: right;
+  }
+  .btn-reset {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-reset:hover { border-color: var(--accent3); color: var(--accent3); }
+
+  main { max-width: 900px; margin: 0 auto; padding: 32px 16px 0; }
+
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .section:hover { border-color: #2e3a52; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 20px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--surface2);
+    transition: background 0.2s;
+  }
+  .section-header:hover { background: #1e2535; }
+
+  .section-icon { font-size: 1.3rem; flex-shrink: 0; }
+  .section-title { font-size: 1rem; font-weight: 700; flex: 1; }
+  .section-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    background: var(--border);
+    color: var(--muted);
+    padding: 3px 8px;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+  .section-badge.complete { background: rgba(79,255,176,0.15); color: var(--accent); }
+  .section-chevron {
+    color: var(--muted);
+    font-size: 0.8rem;
+    transition: transform 0.3s;
+    flex-shrink: 0;
+  }
+  .section.open .section-chevron { transform: rotate(180deg); }
+
+  .section-body {
+    display: none;
+    padding: 0 20px 20px;
+  }
+  .section.open .section-body { display: block; }
+
+  .subsection-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin: 20px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tools-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .tool-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    background: rgba(56,178,255,0.1);
+    color: var(--accent2);
+    border: 1px solid rgba(56,178,255,0.2);
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+  .tool-tag.warning { background: rgba(255,107,107,0.08); color: var(--accent3); border-color: rgba(255,107,107,0.2); }
+  .tool-tag.green { background: rgba(79,255,176,0.08); color: var(--accent); border-color: rgba(79,255,176,0.2); }
+  .tool-tag.yellow { background: rgba(255,209,102,0.08); color: var(--accent4); border-color: rgba(255,209,102,0.2); }
+  .tool-tag.purple { background: rgba(192,132,252,0.08); color: var(--accent5); border-color: rgba(192,132,252,0.2); }
+
+  /* Checklist items */
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    padding: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 2px;
+    position: relative;
+  }
+
+  .check-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 9px 12px;
+    flex: 1;
+  }
+
+  .check-item:hover { background: rgba(255,255,255,0.03); }
+  .check-item.checked { background: rgba(79,255,176,0.05); }
+
+  .check-item input[type="checkbox"] { display: none; }
+
+  .custom-cb {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--border);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    background: transparent;
+  }
+  .check-item.checked .custom-cb {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .check-item.checked .custom-cb::after {
+    content: '✓';
+    color: #000;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .check-label {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--text);
+    transition: color 0.2s;
+    flex: 1;
+  }
+  .check-item.checked .check-label {
+    color: var(--muted);
+    text-decoration: line-through;
+    text-decoration-color: rgba(107,120,152,0.5);
+  }
+
+  /* Info button */
+  .info-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 8px 10px 8px 4px;
+    font-size: 0.75rem;
+    transition: color 0.2s;
+    flex-shrink: 0;
+    line-height: 1;
+    align-self: flex-start;
+    margin-top: 6px;
+  }
+  .info-btn:hover { color: var(--accent2); }
+  .info-btn.open { color: var(--accent2); }
+
+  /* Detail panel */
+  .detail-panel {
+    display: none;
+    background: #0e1520;
+    border-top: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    padding: 14px 16px;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    color: #b0bcd8;
+  }
+  .detail-panel.open { display: block; }
+  .detail-panel h4 {
+    color: var(--accent2);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .detail-panel p { margin-bottom: 8px; }
+  .detail-panel code {
+    background: #1a2235;
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+  }
+  .detail-panel pre {
+    background: #111825;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: #7dd3fc;
+    margin: 8px 0;
+    line-height: 1.6;
+  }
+  .detail-panel .verify {
+    background: rgba(79,255,176,0.06);
+    border: 1px solid rgba(79,255,176,0.15);
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin-top: 8px;
+    color: #6ee7b7;
+    font-size: 0.78rem;
+  }
+  .detail-panel .verify strong { color: var(--accent); }
+
+  .sub-items { padding-left: 30px; }
+  .sub-items .check-item { padding: 0; }
+  .sub-items .check-main { padding: 6px 10px; }
+  .sub-items .custom-cb { width: 14px; height: 14px; border-radius: 3px; }
+  .sub-items .check-label { font-size: 0.82rem; color: var(--muted); }
+  .sub-items .check-item.checked .check-label { color: #3d4d68; }
+
+  .tip {
+    margin-top: 16px;
+    background: rgba(255,209,102,0.06);
+    border: 1px solid rgba(255,209,102,0.15);
+    border-left: 3px solid var(--accent4);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 0.8rem;
+    color: #b09040;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.6;
+  }
+  .tip strong { color: var(--accent4); }
+
+  /* NEW badge for added items */
+  .new-tag {
+    display: inline-block;
+    background: var(--new-badge);
+    border: 1px solid var(--new-badge-border);
+    color: var(--accent5);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-left: 5px;
+    vertical-align: middle;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  /* Summary table */
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    margin-top: 8px;
+  }
+  .summary-table th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .summary-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(37,44,58,0.5);
+    vertical-align: middle;
+  }
+  .summary-table tr:last-child td { border-bottom: none; }
+  .status-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    margin-right: 6px;
+    transition: background 0.3s;
+  }
+  .status-dot.active { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+  footer {
+    text-align: center;
+    padding: 32px 16px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-family: 'JetBrains Mono', monospace;
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+  }
+  footer strong { color: var(--text); }
+
+  code { font-family: 'JetBrains Mono', monospace; font-size: 0.82em; background: rgba(255,255,255,0.06); padding: 1px 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚀 Laravel Post-Deployment Checklist</h1>
+  <p>// production-ready · discoverable · secure · maintained</p>
+  <div class="header-badge">✦ Enhanced with Laravel-specific items + detailed how-to guide for every point</div>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-bar-bg">
+    <div class="progress-bar-fill" id="progressFill"></div>
+  </div>
+  <span class="progress-text" id="progressText">0 / 0</span>
+  <button class="btn-reset" onclick="resetAll()">↺ Reset</button>
+</div>
+
+<main>
+
+<!-- ══════════════════════════ SECTION 1 — SEO ══════════════════════════ -->
+<div class="section open" data-section="seo">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-icon">🔍</span>
+    <span class="section-title">1. Search Engine Optimization (SEO)</span>
+    <span class="section-badge" id="badge-seo">0 / 0</span>
+    <span class="section-chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="subsection-label">🧰 Tools</div>
+    <div class="tools-list">
+      <span class="tool-tag green">Google Search Console</span>
+      <span class="tool-tag green">spatie/laravel-sitemap</span>
+      <span class="tool-tag green">artesaos/seotools</span>
+      <span class="tool-tag">Ahrefs / Semrush</span>
+      <span class="tool-tag yellow">Schema.org</span>
+    </div>
+
+    <div class="subsection-label">Google Search Console</div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add your website to <strong>Google Search Console</strong></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>How to do it in Laravel</h4><p>Go to <strong>search.google.com/search-console</strong> and add a property. Verify using the HTML meta tag method — add it to your main layout:<br><code>&lt;meta name="google-site-verification" content="YOUR_CODE" /&gt;</code><br>Or verify via DNS TXT record if using Cloudflare. After verification, check Coverage → make sure all important pages are indexed.</p><div class="verify"><strong>✓ Verify:</strong> Go to URL Inspection tool, paste your homepage URL, hit Enter. Should show "URL is on Google".</div></div>
+    </div>
+    <div class="sub-items">
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Submit <code>sitemap.xml</code> — use <code>spatie/laravel-sitemap</code></span></div>
+        <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+        <div class="detail-panel"><h4>Laravel Sitemap Setup</h4><p>Install the package: <code>composer require spatie/laravel-sitemap</code></p><pre>// routes/console.php or a Command
+use Spatie\Sitemap\SitemapGenerator;
+SitemapGenerator::create(config('app.url'))
+    ->writeToFile(public_path('sitemap.xml'));</pre><p>Schedule it in <code>app/Console/Kernel.php</code>: <code>$schedule->command('sitemap:generate')->daily();</code></p><div class="verify"><strong>✓ Verify:</strong> Visit <code>yoursite.com/sitemap.xml</code> — should return XML. Then submit in GSC → Sitemaps.</div></div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Check for indexing errors &amp; fix crawl issues</span></div></div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Check mobile usability report</span></div></div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Review Core Web Vitals in the Performance report</span></div></div>
+    </div>
+
+    <div class="subsection-label">On-Page SEO</div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Create and upload a <code>robots.txt</code> file</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel robots.txt</h4><p>Create <code>public/robots.txt</code>. A standard production example:</p><pre>User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Sitemap: https://yoursite.com/sitemap.xml</pre><div class="verify"><strong>✓ Verify:</strong> Visit <code>yoursite.com/robots.txt</code> — should display correctly.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add proper <strong>meta tags</strong> on every page (title, description, OG, Twitter Card)</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel SEO Meta Tags</h4><p>Use <code>artesaos/seotools</code>: <code>composer require artesaos/seotools</code>. In your controller:</p><pre>use Artesaos\SEOTools\Facades\SEOTools;
+
+SEOTools::setTitle('Page Title');
+SEOTools::setDescription('Description...');
+SEOTools::opengraph()->setUrl(request()->url());
+SEOTools::twitter()->setSite('@yourhandle');</pre><p>In your Blade layout: <code>&#123;!! SEOTools::generate() !!&#125;</code></p><div class="verify"><strong>✓ Verify:</strong> View page source — confirm title, meta description, og:title, og:image are all present and unique per page.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Use <strong>canonical URLs</strong> on all pages</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Canonical URL in Laravel</h4><p>Add to your main layout's <code>&lt;head&gt;</code>:</p><pre>&lt;link rel="canonical" href="&#123;&#123; url()->current() &#125;&#125;" /&gt;</pre><p>Or with SEOTools: <code>SEOTools::metatags()->setCanonical(url()->current());</code></p><div class="verify"><strong>✓ Verify:</strong> View source of any page, check for <code>&lt;link rel="canonical"&gt;</code>.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add <strong>structured data (Schema.org)</strong> for rich snippets</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Review heading structure (only one H1 per page)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add descriptive <strong>alt attributes</strong> for all images</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Configure <strong>301 redirects</strong> for old/restructured URLs</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel Redirects</h4><p>In <code>routes/web.php</code>: <code>Route::redirect('/old-url', '/new-url', 301);</code></p><p>Or for bulk redirects, use a DB-backed approach with middleware, or the package <code>fruitcake/laravel-cors</code>. For large sites use <code>spatie/laravel-missing-page-redirector</code>.</p><div class="verify"><strong>✓ Verify:</strong> Use <code>curl -I yoursite.com/old-url</code> — should see <code>301 Moved Permanently</code>.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Check page load speed — aim for under <strong>2.5s LCP</strong></span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Ensure site passes <strong>Core Web Vitals</strong>: LCP, INP, CLS</span></div></div>
+
+    <!-- NEW ITEMS -->
+    <div class="subsection-label">Laravel-Specific SEO <span class="new-tag">NEW</span></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Run <code>php artisan route:cache</code> and verify no missing routes <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Route Caching in Laravel</h4><p>Route caching dramatically speeds up route registration (important for large apps). Run:</p><pre>php artisan route:cache
+php artisan route:list  # verify routes look correct</pre><p>⚠️ If you use Closure-based routes they cannot be cached — convert them to controller methods first.</p><div class="verify"><strong>✓ Verify:</strong> After caching, visit 5-10 pages and confirm none return 404 or 500.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Ensure all pages have unique <strong>title + meta description</strong> via dynamic population <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Dynamic Meta in Blade</h4><p>Use a Blade stack or section for per-page meta:</p><pre>{{-- In layout --}}
+&lt;title&gt;@yield('title', config('app.name'))&lt;/title&gt;
+&lt;meta name="description" content="@yield('description', 'Default desc')"&gt;
+
+{{-- In child view --}}
+@section('title', $post->seo_title ?? $post->title)
+@section('description', $post->meta_description)</pre><div class="verify"><strong>✓ Verify:</strong> View source of 3 different pages — each must have unique title and description.</div></div>
+    </div>
+
+    <div class="tip"><strong>💡 Tip:</strong> Use Screaming Frog to crawl your site and catch broken links, duplicate titles, missing meta. For Laravel, always run <code>php artisan sitemap:generate</code> after deploying content changes.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ SECTION 2 — ANALYTICS ══════════════════════════ -->
+<div class="section" data-section="analytics">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-icon">📊</span>
+    <span class="section-title">2. Analytics & Tracking</span>
+    <span class="section-badge" id="badge-analytics">0 / 0</span>
+    <span class="section-chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="tools-list">
+      <span class="tool-tag green">Google Analytics 4</span>
+      <span class="tool-tag green">Google Tag Manager</span>
+      <span class="tool-tag">Meta Pixel</span>
+      <span class="tool-tag">Hotjar / MS Clarity</span>
+      <span class="tool-tag yellow">Mixpanel / Amplitude</span>
+      <span class="tool-tag warning">PostHog (open-source)</span>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up <strong>Google Analytics 4 (GA4)</strong> and verify data is flowing</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>GA4 in Laravel</h4><p>Add GA4 script in your main Blade layout inside <code>&lt;head&gt;</code>. Store the measurement ID in <code>.env</code>:</p><pre>// .env
+GOOGLE_ANALYTICS_ID=G-XXXXXXXXXX
+
+// In layout (blade)
+@if(config('services.google.analytics_id'))
+&lt;script async src="https://www.googletagmanager.com/gtag/js?id=&#123;&#123; config('services.google.analytics_id') &#125;&#125;"&gt;&lt;/script&gt;
+&lt;script&gt;
+  window.dataLayer = window.dataLayer || [];
+  function gtag()&#123;dataLayer.push(arguments);&#125;
+  gtag('js', new Date());
+  gtag('config', '&#123;&#123; config('services.google.analytics_id') &#125;&#125;');
+&lt;/script&gt;
+@endif</pre><div class="verify"><strong>✓ Verify:</strong> Open GA4 → Reports → Realtime, open your site, should see 1 active user.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Install and configure <strong>Google Tag Manager (GTM)</strong></span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add <strong>Meta (Facebook) Pixel</strong> and Events API if running ads</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Configure Hotjar / Microsoft Clarity for heatmaps &amp; session recordings</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add <strong>UTM tracking parameters</strong> to all campaign URLs</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up <strong>conversion goals</strong> (form submissions, signups, purchases)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Verify GDPR/CCPA compliance for analytics (consent mode, cookie opt-out)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Exclude internal/developer traffic from analytics</span></div></div>
+
+    <!-- NEW -->
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Track Laravel <strong>server-side events</strong> for forms/purchases (not just JS) <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Server-Side Event Tracking in Laravel</h4><p>For form submissions and purchases, also track server-side (prevents ad blockers from missing conversions). Use the Measurement Protocol:</p><pre>// In your controller after successful form/order
+Http::post("https://www.google-analytics.com/mp/collect?measurement_id=G-XXX&api_secret=XXX", [
+  'client_id' => session()->getId(),
+  'events' => [['name' => 'purchase', 'params' => ['value' => $order->total]]]
+]);</pre><div class="verify"><strong>✓ Verify:</strong> Submit a test form → check GA4 Realtime → Events tab within 30 seconds.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ SECTION 3 — SECURITY ══════════════════════════ -->
+<div class="section" data-section="security">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-icon">🔐</span>
+    <span class="section-title">3. Security & Performance</span>
+    <span class="section-badge" id="badge-security">0 / 0</span>
+    <span class="section-chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="tools-list">
+      <span class="tool-tag green">Cloudflare</span>
+      <span class="tool-tag green">Let's Encrypt / SSL</span>
+      <span class="tool-tag">SecurityHeaders.com</span>
+      <span class="tool-tag">OWASP ZAP</span>
+      <span class="tool-tag yellow">PageSpeed Insights</span>
+      <span class="tool-tag purple">Laravel Sanctum / Passport</span>
+    </div>
+
+    <div class="subsection-label">SSL & HTTPS</div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Install and enforce <strong>SSL/TLS certificate</strong> (HTTPS)</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>HTTPS + Laravel APP_URL</h4><p>Make sure your <code>.env</code> reflects HTTPS:</p><pre>APP_URL=https://yoursite.com</pre><p>Also force HTTPS in <code>AppServiceProvider::boot()</code>:</p><pre>if (app()->environment('production')) {
+    \URL::forceScheme('https');
+}</pre><div class="verify"><strong>✓ Verify:</strong> Visit your site, browser padlock = green. Run: <code>curl -I http://yoursite.com</code> and confirm it redirects to HTTPS.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Force redirect all HTTP → HTTPS (301)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set SSL certificate auto-renewal (Let's Encrypt / Certbot)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Enable <strong>HSTS</strong> header</span></div></div>
+
+    <div class="subsection-label">Security Headers</div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add all required <strong>security headers</strong> (HSTS, X-Frame-Options, CSP, etc.)</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Security Headers via Laravel Middleware</h4><p>Create middleware: <code>php artisan make:middleware SecurityHeaders</code></p><pre>public function handle($request, Closure $next)
+{
+    $response = $next($request);
+    $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+    $response->headers->set('X-Content-Type-Options', 'nosniff');
+    $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    // Remove tech exposure
+    $response->headers->remove('X-Powered-By');
+    return $response;
+}</pre><p>Register in <code>app/Http/Kernel.php</code> under <code>$middleware</code> (global). Or use the package <code>bepsvpt/secure-headers</code>.</p><div class="verify"><strong>✓ Verify:</strong> Go to <strong>securityheaders.com</strong> → enter your URL → aim for A or A+ grade.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Remove <code>X-Powered-By</code> header (hide tech stack)</span></div></div>
+
+    <div class="subsection-label">CDN, Firewall & DDoS</div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Use a <strong>CDN / WAF</strong> (Cloudflare, AWS CloudFront)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Enable <strong>DDoS protection</strong> at DNS / CDN level</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Configure <strong>rate limiting</strong> on login, API, and form endpoints</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel Rate Limiting</h4><p>Laravel has built-in throttle middleware. Apply to routes:</p><pre>// Single route
+Route::post('/login', ...)->middleware('throttle:5,1'); // 5 requests/minute
+
+// In RouteServiceProvider (Laravel 8+)
+RateLimiter::for('api', function (Request $request) {
+    return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+});</pre><div class="verify"><strong>✓ Verify:</strong> Hit your login endpoint 6+ times quickly — should get HTTP 429 Too Many Requests.</div></div>
+    </div>
+
+    <div class="subsection-label">Application Security</div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Protect all forms against <strong>CSRF attacks</strong></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>CSRF in Laravel</h4><p>Laravel protects all POST/PUT/DELETE routes automatically via the <code>VerifyCsrfToken</code> middleware. Always include in Blade forms:</p><pre>&lt;form method="POST"&gt;
+    @csrf
+    ...
+&lt;/form&gt;</pre><p>For AJAX requests, set the CSRF token in your request header: <code>headers: {'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content}</code></p><div class="verify"><strong>✓ Verify:</strong> Submit a form without <code>@csrf</code> — should get 419 Page Expired error.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Sanitize and validate all user inputs (prevent <strong>XSS &amp; SQL Injection</strong>)</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>XSS & SQL Injection Prevention in Laravel</h4><p><strong>SQL Injection</strong> — Always use Eloquent or Query Builder with bound parameters (never raw string interpolation):</p><pre>// ✅ Safe
+User::where('email', $request->email)->first();
+DB::select('SELECT * FROM users WHERE email = ?', [$email]);
+
+// ❌ Dangerous
+DB::select("SELECT * FROM users WHERE email = '$email'");</pre><p><strong>XSS</strong> — Blade automatically escapes output with <code>&#123;&#123; &#125;&#125;</code>. Only use <code>&#123;!! !!&#125;</code> for trusted HTML. Validate inputs with <code>$request->validate([...])</code>.</p><div class="verify"><strong>✓ Verify:</strong> Try entering <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> in a text field — should display as text, not execute.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Implement <strong>CAPTCHA / reCAPTCHA</strong> on public forms</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Enable <strong>two-factor authentication (2FA)</strong> for admin accounts</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>2FA in Laravel</h4><p>If using Laravel Jetstream: 2FA is built-in. Enable it in <code>config/fortify.php</code>:</p><pre>'features' => [
+    Features::twoFactorAuthentication([
+        'confirm' => true,
+        'confirmPassword' => true,
+    ]),
+],</pre><p>For custom setups, use the package <code>pragmarx/google2fa-laravel</code>.</p><div class="verify"><strong>✓ Verify:</strong> Log in to admin — should prompt for 2FA code after password.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Rotate all API keys, DB passwords after deployment</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Store secrets in <strong>environment variables</strong> — never in code</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set correct <strong>file permissions</strong> (avoid world-writable files)</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel File Permissions</h4><pre>chmod -R 755 /var/www/yourapp
+chmod -R 775 storage bootstrap/cache
+chown -R www-data:www-data /var/www/yourapp</pre><p>The <code>storage/</code> and <code>bootstrap/cache/</code> dirs need write permissions. Everything else should be 755 or 644.</p><div class="verify"><strong>✓ Verify:</strong> Run <code>php artisan cache:clear</code> on server — should succeed without permission errors.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Run a <strong>vulnerability scan</strong> — Mozilla Observatory, SecurityHeaders.com, Snyk</span></div></div>
+
+    <!-- NEW ITEMS -->
+    <div class="subsection-label">Laravel Security Hardening <span class="new-tag">NEW</span></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Run <code>php artisan key:generate</code> and verify <code>APP_KEY</code> is set <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>APP_KEY in Laravel</h4><p>The APP_KEY is used for all encryption (cookies, sessions, passwords). It must be set and secret:</p><pre>php artisan key:generate
+# Adds to .env: APP_KEY=base64:XXXXXXXX</pre><p>Never commit <code>.env</code> to version control. The key should be different on production vs local.</p><div class="verify"><strong>✓ Verify:</strong> Check <code>.env</code> on production — <code>APP_KEY</code> must not be empty or equal to your local key.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Run <code>composer audit</code> to check for known vulnerable packages <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Composer Security Audit</h4><pre>composer audit</pre><p>This checks your installed packages against the PHP Security Advisories Database. Fix or update any flagged packages. Also run: <code>npm audit</code> for JS dependencies.</p><div class="verify"><strong>✓ Verify:</strong> Command runs with "No security vulnerability advisories found." or all findings are reviewed.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Disable unused Laravel features (<code>config/app.php</code> — unnecessary service providers) <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Trim Laravel Service Providers</h4><p>In <code>config/app.php</code>, comment out any service providers you don't use (e.g. <code>BroadcastServiceProvider</code> if not using broadcasting). This reduces attack surface and improves boot time.</p><div class="verify"><strong>✓ Verify:</strong> App still boots: <code>php artisan config:cache</code> runs without errors.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Ensure <strong>mass assignment</strong> protection is configured (<code>$fillable</code> or <code>$guarded</code>) <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Mass Assignment in Eloquent</h4><p>Every Eloquent model must define either <code>$fillable</code> (whitelist) or <code>$guarded</code> (blacklist). Never use <code>$guarded = []</code> in production without careful review:</p><pre>// ✅ Safe — explicit whitelist
+protected $fillable = ['name', 'email', 'password'];
+
+// ⚠️ Risky — explicitly empty guard
+protected $guarded = [];</pre><p>Also run: <code>Model::preventSilentlyDiscardingAttributes()</code> in AppServiceProvider (Laravel 9+) for strict mode.</p><div class="verify"><strong>✓ Verify:</strong> Try passing a hidden field (like <code>is_admin</code>) in a form — it should not be saved.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Use <strong>Laravel Sanctum or Passport</strong> for API authentication (not plain tokens) <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>API Auth with Sanctum</h4><p>For SPAs and mobile apps: <code>composer require laravel/sanctum</code>. Then:</p><pre>php artisan vendor:publish --provider="Laravel\Sanctum\SanctumServiceProvider"
+php artisan migrate</pre><p>Protect API routes: <code>Route::middleware('auth:sanctum')->group(...)</code></p><div class="verify"><strong>✓ Verify:</strong> Try calling a protected API endpoint without a token — should return 401 Unauthorized.</div></div>
+    </div>
+
+    <div class="subsection-label">Performance</div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Test and achieve good <strong>Core Web Vitals</strong> (PageSpeed Insights)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Enable <strong>Gzip / Brotli compression</strong> at server level</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Enable Compression on Nginx</h4><pre># In /etc/nginx/nginx.conf or site config
+gzip on;
+gzip_types text/plain text/css application/json application/javascript text/xml application/xml;
+gzip_min_length 1000;
+gzip_comp_level 6;</pre><div class="verify"><strong>✓ Verify:</strong> <code>curl -H "Accept-Encoding: gzip" -I https://yoursite.com</code> → should show <code>Content-Encoding: gzip</code>.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Enable <strong>HTTP/2 or HTTP/3</strong> on the web server</span></div></div>
+    <div class="tip"><strong>💡 Tip:</strong> Use <strong>securityheaders.com</strong> for an A+ grade. Run <code>composer audit</code> regularly. For Laravel, the most critical security settings are APP_DEBUG=false, CSRF protection, and proper file permissions.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ SECTION 4 — BACKUPS ══════════════════════════ -->
+<div class="section" data-section="backups">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-icon">📦</span>
+    <span class="section-title">4. Backups & Monitoring</span>
+    <span class="section-badge" id="badge-backups">0 / 0</span>
+    <span class="section-chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="tools-list">
+      <span class="tool-tag green">UptimeRobot / Better Uptime</span>
+      <span class="tool-tag green">spatie/laravel-backup</span>
+      <span class="tool-tag">Sentry / Bugsnag</span>
+      <span class="tool-tag yellow">Grafana / Loki</span>
+      <span class="tool-tag warning">PagerDuty</span>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Enable <strong>automatic database backups</strong> — daily minimum</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel Backup with spatie/laravel-backup</h4><pre>composer require spatie/laravel-backup
+php artisan vendor:publish --provider="Spatie\Backup\BackupServiceProvider"</pre><p>In <code>config/backup.php</code>, configure your S3 / disk destination. Then schedule:</p><pre>// In App\Console\Kernel
+$schedule->command('backup:run')->daily()->at('02:00');
+$schedule->command('backup:clean')->daily()->at('01:30');
+$schedule->command('backup:monitor')->daily()->at('03:00');</pre><div class="verify"><strong>✓ Verify:</strong> Run <code>php artisan backup:run</code> manually — confirm backup file appears in your configured disk/S3 bucket.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Store backups in a <strong>separate location / cloud bucket</strong></span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Test restore procedure — actually restore a backup to verify it works</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Enable <strong>file/uploads backups</strong> — weekly minimum</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up <strong>uptime monitoring</strong> (UptimeRobot / Better Uptime)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add <strong>error tracking</strong> (Sentry / Bugsnag)</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Sentry in Laravel</h4><pre>composer require sentry/sentry-laravel
+php artisan sentry:publish --dsn=https://xxx@sentry.io/xxx</pre><p>In <code>.env</code>: <code>SENTRY_LARAVEL_DSN=https://xxx@sentry.io/xxx</code>. In <code>app/Exceptions/Handler.php</code>:</p><pre>public function register()
+{
+    $this->reportable(function (Throwable $e) {
+        if (app()->bound('sentry')) {
+            app('sentry')->captureException($e);
+        }
+    });
+}</pre><div class="verify"><strong>✓ Verify:</strong> Trigger a test exception with <code>php artisan sentry:test</code> — it should appear in your Sentry dashboard.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Enable <strong>server health monitoring</strong> (CPU, memory, disk)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up <strong>log aggregation</strong> (Logtail, Papertrail, ELK Stack)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up <strong>database performance monitoring</strong> (slow query logs)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Configure <strong>SSL certificate expiry alerts</strong> (30 days before expiry)</span></div></div>
+
+    <!-- NEW -->
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Configure <strong>Laravel Telescope</strong> for local/staging debug monitoring <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel Telescope Setup</h4><pre>composer require laravel/telescope --dev
+php artisan telescope:install
+php artisan migrate</pre><p>Ensure Telescope is only enabled on non-production environments in <code>config/telescope.php</code>:</p><pre>'enabled' => env('TELESCOPE_ENABLED', false),</pre><p>Set <code>TELESCOPE_ENABLED=false</code> in production <code>.env</code>. Never expose Telescope publicly.</p><div class="verify"><strong>✓ Verify:</strong> On local, visit <code>/telescope</code> — should show requests, queries, mails, exceptions.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up <strong>Laravel Pulse</strong> for production performance dashboard <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel Pulse (Laravel 10.x+)</h4><pre>composer require laravel/pulse
+php artisan vendor:publish --provider="Laravel\Pulse\PulseServiceProvider"
+php artisan migrate</pre><p>Protect the /pulse route in <code>PulseServiceProvider</code> or via Gate. Add the <code>RecordRequests</code> middleware and schedule the aggregation:</p><pre>$schedule->command('pulse:check')->everyMinute();</pre><div class="verify"><strong>✓ Verify:</strong> Visit <code>/pulse</code> on production (with auth) — shows server CPU, memory, slow queries, failed jobs.</div></div>
+    </div>
+
+    <div class="tip"><strong>💡 Tip:</strong> Follow the 3-2-1 backup rule. Use <code>spatie/laravel-backup</code> — it's the standard for Laravel. Schedule restore drills quarterly to make sure your backups actually work.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ SECTION 5 — TECHNICAL ══════════════════════════ -->
+<div class="section" data-section="technical">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-icon">⚙️</span>
+    <span class="section-title">5. Technical Configuration</span>
+    <span class="section-badge" id="badge-technical">0 / 0</span>
+    <span class="section-chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="tools-list">
+      <span class="tool-tag green">Redis / Memcached</span>
+      <span class="tool-tag green">Vite / Laravel Mix</span>
+      <span class="tool-tag yellow">Laravel Horizon</span>
+      <span class="tool-tag">Nginx / Apache</span>
+      <span class="tool-tag purple">OPcache</span>
+    </div>
+
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set correct <code>.env</code> environment configuration</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Production .env Checklist</h4><pre>APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://yoursite.com
+
+DB_HOST=127.0.0.1  # or your DB server IP
+CACHE_DRIVER=redis
+SESSION_DRIVER=redis
+QUEUE_CONNECTION=redis
+
+MAIL_MAILER=smtp  # not 'log'
+LOG_CHANNEL=daily  # not 'single'</pre><div class="verify"><strong>✓ Verify:</strong> Run <code>php artisan config:show app</code> — confirm env=production, debug=false.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Run all <strong>Laravel optimization commands</strong> after deployment</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel Production Optimization</h4><pre># Run these after every deployment:
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan event:cache    # Laravel 8+
+composer install --optimize-autoloader --no-dev
+npm run build              # Vite production build</pre><p>Or use the single command (Laravel 11+): <code>php artisan optimize</code></p><div class="verify"><strong>✓ Verify:</strong> Commands run without errors. Visit the site — first page load should be fast. Check <code>bootstrap/cache/</code> — config.php and routes.php should exist.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Minify and bundle <strong>CSS / JS</strong> files (Vite production build)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Implement <strong>browser caching</strong> with appropriate Cache-Control headers</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Configure <strong>server-side caching</strong> (Redis / Memcached)</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel Caching with Redis</h4><p>Install Redis: <code>composer require predis/predis</code> or use the <code>phpredis</code> extension. In <code>.env</code>:</p><pre>CACHE_DRIVER=redis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379</pre><p>Cache expensive queries:</p><pre>$data = Cache::remember('homepage.stats', 3600, function () {
+    return DB::table('orders')->count();
+});</pre><div class="verify"><strong>✓ Verify:</strong> Run <code>php artisan tinker</code> → <code>Cache::put('test', 'hello', 60); Cache::get('test');</code> → should return 'hello'.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Create custom <strong>404</strong> and <strong>500</strong> error pages</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Compress and optimize the <strong>database</strong> (remove unused tables, add indexes)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Configure <strong>cron jobs / scheduled tasks</strong> (verify they run in production)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up and test <strong>queue workers</strong> (Laravel Horizon)</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel Queue Workers in Production</h4><p>Use Supervisor to keep queue workers running. Install: <code>sudo apt install supervisor</code>. Create <code>/etc/supervisor/conf.d/laravel-worker.conf</code>:</p><pre>[program:laravel-worker]
+process_name=%(program_name)s_%(process_num)02d
+command=php /var/www/yourapp/artisan queue:work redis --sleep=3 --tries=3
+autostart=true
+autorestart=true
+numprocs=4
+redirect_stderr=true
+stdout_logfile=/var/www/yourapp/storage/logs/worker.log</pre><pre>sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl start laravel-worker:*</pre><div class="verify"><strong>✓ Verify:</strong> Run <code>php artisan horizon:status</code> or <code>sudo supervisorctl status</code> — workers should show RUNNING.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Configure proper <strong>CORS headers</strong> for API endpoints</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>CORS in Laravel</h4><p>Laravel includes CORS support via <code>fruitcake/laravel-cors</code> (built-in from Laravel 7+). Configure in <code>config/cors.php</code>:</p><pre>'paths' => ['api/*'],
+'allowed_origins' => ['https://yourfrontend.com'],
+'allowed_methods' => ['*'],
+'allowed_headers' => ['*'],</pre><p>Don't set <code>allowed_origins: ['*']</code> in production — restrict to your actual frontend domain.</p><div class="verify"><strong>✓ Verify:</strong> From your frontend domain, make a fetch to your API — no CORS error in browser console.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up <strong>SPF, DKIM, DMARC</strong> DNS records for email deliverability</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Verify <strong>DNS propagation</strong> is complete</span></div></div>
+
+    <!-- NEW -->
+    <div class="subsection-label">Laravel Optimization <span class="new-tag">NEW</span></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Enable <strong>PHP OPcache</strong> on the server <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>PHP OPcache Configuration</h4><p>OPcache caches compiled PHP bytecode — dramatically improves performance. In <code>/etc/php/8.x/fpm/php.ini</code>:</p><pre>opcache.enable=1
+opcache.memory_consumption=256
+opcache.interned_strings_buffer=16
+opcache.max_accelerated_files=20000
+opcache.validate_timestamps=0   ; set to 1 if often deploying
+opcache.revalidate_freq=0</pre><div class="verify"><strong>✓ Verify:</strong> Create a PHP info page, search for OPcache section — should show "Opcode Caching: Up and Running".</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Fix all <strong>N+1 query problems</strong> using eager loading <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>N+1 Query Detection in Laravel</h4><p>Enable strict mode to catch N+1s during development. In <code>AppServiceProvider::boot()</code>:</p><pre>Model::preventLazyLoading(!app()->isProduction());</pre><p>Fix by using eager loading:</p><pre>// ❌ N+1 problem — runs a query per post
+$posts = Post::all();
+foreach ($posts as $post) { echo $post->author->name; }
+
+// ✅ Eager loading — 2 total queries
+$posts = Post::with('author')->get();</pre><div class="verify"><strong>✓ Verify:</strong> Install Debugbar (<code>barryvdh/laravel-debugbar</code>) in dev — check query count on heavy pages.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add <strong>database indexes</strong> on all frequently queried columns <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Database Indexes in Laravel Migrations</h4><pre>// In your migration
+Schema::table('orders', function (Blueprint $table) {
+    $table->index('user_id');
+    $table->index('status');
+    $table->index(['user_id', 'created_at']); // composite
+});</pre><p>Columns that should always be indexed: foreign keys, columns used in WHERE clauses, columns used in ORDER BY.</p><div class="verify"><strong>✓ Verify:</strong> Enable slow query log in MySQL (<code>slow_query_log = ON</code>) and review after real traffic. Use <code>EXPLAIN SELECT ...</code> on slow queries.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Run <code>php artisan migrate --force</code> and confirm all migrations applied <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Running Migrations in Production</h4><p>Laravel requires <code>--force</code> flag in production (a safety prompt otherwise). Best practice is to run migrations as part of your deployment script <em>before</em> restarting the server:</p><pre>php artisan down           # put in maintenance mode
+php artisan migrate --force
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan up             # take out of maintenance mode</pre><div class="verify"><strong>✓ Verify:</strong> Run <code>php artisan migrate:status</code> — all migrations should show "Ran".</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Configure <strong>maintenance mode</strong> (<code>php artisan down</code>) with a proper 503 page <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel Maintenance Mode</h4><pre># Put site in maintenance mode
+php artisan down --retry=60 --message="Back in 5 minutes"
+
+# Allow specific IPs to bypass (your own IP)
+php artisan down --secret="bypass-token"
+# Then visit: yoursite.com/bypass-token to get a cookie</pre><p>Customize the maintenance page at <code>resources/views/errors/503.blade.php</code>.</p><div class="verify"><strong>✓ Verify:</strong> Run <code>php artisan down</code>, visit site — should see 503 page. Then <code>php artisan up</code>.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Verify <strong>storage symlink</strong> is created (<code>php artisan storage:link</code>) <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Storage Symlink</h4><p>If your app stores user-uploaded files and displays them via URL, you need the public storage symlink:</p><pre>php artisan storage:link
+# Creates: public/storage -> storage/app/public</pre><p>In Blade: <code>&#123;&#123; asset('storage/uploads/file.jpg') &#125;&#125;</code></p><div class="verify"><strong>✓ Verify:</strong> Check that <code>public/storage</code> is a symlink (<code>ls -la public/</code>). Upload a test file and confirm it's accessible via browser URL.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ SECTION 6 — COMMUNICATION ══════════════════════════ -->
+<div class="section" data-section="comms">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-icon">💬</span>
+    <span class="section-title">6. Communication & Marketing</span>
+    <span class="section-badge" id="badge-comms">0 / 0</span>
+    <span class="section-chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="tools-list">
+      <span class="tool-tag green">Mailchimp / Brevo</span>
+      <span class="tool-tag">Postmark / SendGrid / Mailgun</span>
+      <span class="tool-tag yellow">Mailtrap</span>
+      <span class="tool-tag purple">Laravel Mail</span>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up a <strong>professional email</strong> address using Google Workspace / Zoho / Microsoft 365</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Configure <strong>transactional email</strong> provider (Postmark, SendGrid, Mailgun)</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel Mail Configuration</h4><p>In <code>.env</code> (example with Mailgun):</p><pre>MAIL_MAILER=mailgun
+MAILGUN_DOMAIN=mg.yoursite.com
+MAILGUN_SECRET=key-xxxx
+MAIL_FROM_ADDRESS=noreply@yoursite.com
+MAIL_FROM_NAME="${APP_NAME}"</pre><p>Test with: <code>php artisan tinker</code> → <code>Mail::raw('Test', fn($m) => $m->to('you@test.com')->subject('Test'));</code></p><div class="verify"><strong>✓ Verify:</strong> Send a test email, confirm it arrives in inbox (not spam) and sender domain passes SPF/DKIM check.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set SPF, DKIM, and DMARC records for email deliverability</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add proper <strong>Open Graph images</strong> for each major page (1200x630px)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Create required <strong>legal pages</strong> (Privacy Policy, ToS, Cookie Policy)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add a <strong>cookie consent / GDPR banner</strong> (with granular opt-in)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add a <strong>newsletter signup form</strong> with double opt-in</span></div></div>
+
+    <!-- NEW -->
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Test all <strong>transactional emails</strong> sent by your Laravel app <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Testing Laravel Transactional Emails</h4><p>Use Mailtrap in staging. In <code>.env</code> (staging only):</p><pre>MAIL_MAILER=smtp
+MAIL_HOST=sandbox.smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USERNAME=your_mailtrap_user
+MAIL_PASSWORD=your_mailtrap_pass</pre><p>Check that these emails work end-to-end: registration welcome, email verification, password reset, order confirmation, invoice. Use <code>php artisan make:mail TestMail --markdown=emails.test</code> to preview.</p><div class="verify"><strong>✓ Verify:</strong> Trigger each email type in staging — confirm they appear in Mailtrap with correct content, from address, and working links.</div></div>
+    </div>
+
+    <div class="tip"><strong>💡 Tip:</strong> Always use Mailtrap in staging. Set <code>MAIL_MAILER=log</code> in local .env so emails go to <code>storage/logs/laravel.log</code> instead of being sent for real during development.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ SECTION 7 — BUSINESS ══════════════════════════ -->
+<div class="section" data-section="business">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-icon">🧠</span>
+    <span class="section-title">7. Business & Growth Tools</span>
+    <span class="section-badge" id="badge-business">0 / 0</span>
+    <span class="section-chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="tools-list">
+      <span class="tool-tag green">Google Business Profile</span>
+      <span class="tool-tag">Crisp / Tawk.to</span>
+      <span class="tool-tag yellow">Trustpilot</span>
+      <span class="tool-tag warning">HubSpot / CRM</span>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Connect to and optimize your <strong>Google Business Profile</strong></span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add a <strong>live chat / support widget</strong> (Crisp, Tawk.to, Intercom)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Connect to <strong>Google Ads / Meta Ads</strong> and set up conversion tracking</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add <strong>social proof elements</strong> (reviews, testimonials, trust badges)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up a <strong>CRM</strong> (HubSpot, Salesforce) for lead tracking</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Configure <strong>retargeting pixels</strong> for ad campaigns</span></div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ SECTION 8 — DEVOPS ══════════════════════════ -->
+<div class="section" data-section="devops">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-icon">🧰</span>
+    <span class="section-title">8. Developer & Maintenance</span>
+    <span class="section-badge" id="badge-devops">0 / 0</span>
+    <span class="section-chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="tools-list">
+      <span class="tool-tag green">GitHub / GitLab</span>
+      <span class="tool-tag green">GitHub Actions</span>
+      <span class="tool-tag">Laravel Forge / Envoyer</span>
+      <span class="tool-tag yellow">PHPStan / Larastan</span>
+      <span class="tool-tag">Dependabot</span>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Ensure code is in <strong>Git version control</strong> with a meaningful commit history</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Define a <strong>branching strategy</strong> (main/develop/feature branches)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Configure a <strong>staging / pre-production environment</strong></span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up <strong>CI/CD pipeline</strong> (GitHub Actions, Laravel Forge, Envoyer)</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>GitHub Actions CI/CD for Laravel</h4><p>Create <code>.github/workflows/deploy.yml</code>:</p><pre>name: Deploy
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3' }
+      - run: composer install --no-dev --optimize-autoloader
+      - run: php artisan test
+      - name: Deploy via SSH
+        run: ssh user@server "cd /var/www/app && git pull && php artisan migrate --force && php artisan optimize"</pre><div class="verify"><strong>✓ Verify:</strong> Push to main — check Actions tab on GitHub, all steps should be green.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add project <strong>README.md</strong> with setup, deployment, and env variable instructions</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up <strong>automated dependency updates</strong> (Dependabot / Renovate)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Enable <strong>code quality linting</strong> (PHPStan / Larastan) in CI</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Larastan Setup</h4><pre>composer require --dev nunomaduro/larastan
+# Create phpstan.neon:
+includes:
+    - ./vendor/nunomaduro/larastan/extension.neon
+parameters:
+    paths: [app]
+    level: 5</pre><pre>./vendor/bin/phpstan analyse</pre><div class="verify"><strong>✓ Verify:</strong> Run analysis — fix all errors at your chosen level. Add to CI so it runs on every PR.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up <strong>automated testing</strong> (Laravel Pest / PHPUnit)</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel Testing with Pest</h4><pre>composer require pestphp/pest --dev
+php artisan pest:install
+php artisan make:test UserRegistrationTest</pre><p>Run tests: <code>php artisan test</code> or <code>./vendor/bin/pest</code>. For coverage: <code>php artisan test --coverage</code>. Aim for at least feature tests on: auth flows, payments, critical CRUD operations.</p><div class="verify"><strong>✓ Verify:</strong> <code>php artisan test</code> passes with 0 failures. Add to CI/CD to block deploys on test failure.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Use <strong>Laravel Horizon</strong> for queue monitoring</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Document the <strong>rollback procedure</strong> in case a deployment fails</span></div></div>
+
+    <!-- NEW -->
+    <div class="subsection-label">Laravel-Specific DevOps <span class="new-tag">NEW</span></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add <code>.env.example</code> to the repo with all required keys (no values) <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>.env.example Best Practice</h4><p>Keep <code>.env.example</code> up to date with every env variable your app uses (keys only, no secrets). Add to <code>.gitignore</code>:</p><pre>.env
+.env.*.local</pre><p>New developers and CI pipelines should copy: <code>cp .env.example .env</code> and fill in their own values. This prevents accidental credential exposure.</p><div class="verify"><strong>✓ Verify:</strong> Ensure <code>.env</code> is in <code>.gitignore</code> — run <code>git status</code> and confirm <code>.env</code> is not tracked.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Set up <strong>Laravel Pint</strong> for consistent code formatting <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel Pint — Code Formatter</h4><pre>composer require laravel/pint --dev
+./vendor/bin/pint  # fixes all formatting issues</pre><p>Add to CI: <code>./vendor/bin/pint --test</code> (fails if there are unformatted files). Create a <code>pint.json</code> to customize style (PSR-12 is default).</p><div class="verify"><strong>✓ Verify:</strong> Run <code>./vendor/bin/pint --test</code> → should output no errors.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Verify <strong>failed jobs table</strong> exists and failed jobs are monitored <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Failed Jobs in Laravel</h4><pre>php artisan queue:failed-table
+php artisan migrate</pre><p>This creates the <code>failed_jobs</code> table. Monitor with: <code>php artisan queue:failed</code>. Retry failed jobs: <code>php artisan queue:retry all</code>. Set up alerts (email/Slack) when jobs fail by listening to the <code>Queue::failing()</code> event in your AppServiceProvider.</p><div class="verify"><strong>✓ Verify:</strong> <code>php artisan queue:failed</code> runs without error. Ideally shows 0 failed jobs.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ SECTION 9 — OPTIONAL ══════════════════════════ -->
+<div class="section" data-section="optional">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-icon">⚡</span>
+    <span class="section-title">9. Optional Enhancements</span>
+    <span class="section-badge" id="badge-optional">0 / 0</span>
+    <span class="section-chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add a <strong>Dark Mode toggle</strong> with system preference detection</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add a <strong>Search Bar / Site Search</strong> (Algolia, Meilisearch)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Integrate <strong>Meilisearch / Algolia</strong> with Laravel Scout <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel Scout + Meilisearch</h4><pre>composer require laravel/scout meilisearch/meilisearch-php http-interop/http-factory-guzzle
+php artisan vendor:publish --provider="Laravel\Scout\ScoutServiceProvider"</pre><p>In <code>.env</code>: <code>SCOUT_DRIVER=meilisearch</code>. Add <code>Searchable</code> trait to models, then index: <code>php artisan scout:import "App\Models\Post"</code>. Search: <code>Post::search('keyword')->get();</code></p><div class="verify"><strong>✓ Verify:</strong> Run a search query — results should return in &lt;50ms from Meilisearch.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Check <strong>WCAG 2.1 Accessibility</strong> compliance</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Convert to a <strong>PWA</strong> with Service Worker</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add <strong>push notifications</strong> (Firebase / OneSignal)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Add <strong>i18n / localization</strong> support for multi-language audiences</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Implement <strong>Laravel Localization</strong> properly <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Laravel i18n</h4><p>Place language files in <code>lang/en/messages.php</code>, <code>lang/ar/messages.php</code>, etc. In Blade use: <code>&#123;&#123; __('messages.welcome') &#125;&#125;</code>. Switch locale: <code>App::setLocale($userLocale);</code>. Use middleware to set locale from user preference/URL prefix.</p><div class="verify"><strong>✓ Verify:</strong> Switch locale and confirm all strings display in correct language with no missing keys.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Implement <strong>feature flags</strong> for safer incremental rollouts</span></div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ SECTION 10 — TESTING ══════════════════════════ -->
+<div class="section" data-section="testing">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-icon">✅</span>
+    <span class="section-title">10. Final Testing Before Going Public</span>
+    <span class="section-badge" id="badge-testing">0 / 0</span>
+    <span class="section-chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <div class="tools-list">
+      <span class="tool-tag green">Lighthouse</span>
+      <span class="tool-tag green">Laravel Pest / PHPUnit</span>
+      <span class="tool-tag">Mailtrap</span>
+      <span class="tool-tag yellow">W3C Validator</span>
+      <span class="tool-tag">Playwright / Cypress</span>
+      <span class="tool-tag warning">Stripe Test Mode</span>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Test all forms (contact, login, register, forgot password, file upload)</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Test <strong>payment gateways</strong> in both sandbox and live mode</span></div></div>
+    <div class="sub-items">
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Test successful payment flow</span></div></div>
+      <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Test failed/declined payment handling</span></div></div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Test webhook events (Stripe / Razorpay / PayPal)</span></div>
+        <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+        <div class="detail-panel"><h4>Testing Webhooks Locally</h4><p>Use the Stripe CLI or ngrok to forward webhooks to your local machine:</p><pre>stripe listen --forward-to localhost:8000/stripe/webhook
+# or
+ngrok http 8000</pre><p>In Laravel, verify webhook signatures in your controller to prevent spoofing.</p><div class="verify"><strong>✓ Verify:</strong> Trigger a test event from Stripe dashboard → confirm your Laravel app handles it correctly and logs the event.</div></div>
+      </div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Test across devices: mobile, tablet, desktop</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Test across browsers: Chrome, Edge, Firefox, Safari</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Verify <strong>email delivery</strong> for all transactional emails</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Run a final <strong>Lighthouse audit</strong> — target 90+ on all categories</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Test the <strong>404 page</strong> works correctly and is styled</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Test the <strong>500 error page</strong> (set <code>APP_DEBUG=false</code> temporarily)</span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Custom Error Pages in Laravel</h4><p>Create Blade files in <code>resources/views/errors/</code>:</p><pre>resources/views/errors/
+  ├── 404.blade.php
+  ├── 500.blade.php
+  ├── 503.blade.php
+  └── 419.blade.php  # CSRF timeout</pre><p>To test 500 page: set <code>APP_DEBUG=false</code> in <code>.env</code>, then deliberately throw an exception and visit that route. Remember to set <code>APP_DEBUG=true</code> again locally.</p><div class="verify"><strong>✓ Verify:</strong> With <code>APP_DEBUG=false</code>, trigger an error — users should see your branded error page, NOT a stack trace.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Verify <strong>GDPR flows</strong>: cookie consent, data request/deletion works</span></div></div>
+    <div class="check-item" onclick="toggleCheck(this)"><div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Do a <strong>smoke test</strong> — critical user journey from landing to conversion</span></div></div>
+
+    <!-- NEW -->
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Run <code>php artisan test</code> — all tests must pass in production environment <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Running Tests Against Production DB (Carefully)</h4><p>Never run tests against your production database. Instead use a separate test database with <code>RefreshDatabase</code> trait, or use in-memory SQLite for speed:</p><pre># phpunit.xml
+&lt;env name="DB_CONNECTION" value="sqlite"/&gt;
+&lt;env name="DB_DATABASE" value=":memory:"/&gt;</pre><p>Your CI pipeline should run tests before deploying. If tests fail, the deployment should be blocked.</p><div class="verify"><strong>✓ Verify:</strong> <code>php artisan test</code> returns all green. Test count is at least 1 per major feature.</div></div>
+    </div>
+    <div class="check-item" onclick="toggleCheck(this)">
+      <div class="check-main"><input type="checkbox"><div class="custom-cb"></div><span class="check-label">Verify <strong>authentication flows</strong>: register, login, logout, password reset all work <span class="new-tag">NEW</span></span></div>
+      <button class="info-btn" onclick="toggleDetail(event, this)">ⓘ</button>
+      <div class="detail-panel"><h4>Auth Testing Checklist</h4><p>Manually test or write feature tests for each flow:</p><pre>test('user can register', function () {
+    $response = $this->post('/register', [
+        'name' => 'Test User',
+        'email' => 'test@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ]);
+    $response->assertRedirect('/dashboard');
+    $this->assertAuthenticated();
+});</pre><div class="verify"><strong>✓ Verify:</strong> Go through each auth flow manually on production: register → verify email → login → forgot password → reset password → logout.</div></div>
+    </div>
+    <div class="tip"><strong>💡 Tip:</strong> Record a screen recording of your full app walkthrough before launch. This gives you a pre-launch reference point if issues arise post-deployment.</div>
+  </div>
+</div>
+
+<!-- Summary -->
+<div class="section" data-section="summary">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-icon">🧾</span>
+    <span class="section-title">Summary Dashboard</span>
+    <span class="section-badge" id="badge-summary"></span>
+    <span class="section-chevron">▼</span>
+  </div>
+  <div class="section-body">
+    <table class="summary-table" id="summaryTable">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Progress</th>
+          <th>Key Focus</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="status-dot" id="dot-seo"></span>SEO</td><td id="prog-seo">—</td><td>Visibility &amp; Indexing</td></tr>
+        <tr><td><span class="status-dot" id="dot-analytics"></span>Analytics</td><td id="prog-analytics">—</td><td>User Tracking &amp; Goals</td></tr>
+        <tr><td><span class="status-dot" id="dot-security"></span>Security</td><td id="prog-security">—</td><td>HTTPS, Headers, Mass Assignment, Composer Audit</td></tr>
+        <tr><td><span class="status-dot" id="dot-backups"></span>Backups</td><td id="prog-backups">—</td><td>Data Protection, Telescope, Pulse</td></tr>
+        <tr><td><span class="status-dot" id="dot-technical"></span>Technical</td><td id="prog-technical">—</td><td>Caching, OPcache, N+1, Migrations, Storage Link</td></tr>
+        <tr><td><span class="status-dot" id="dot-comms"></span>Communication</td><td id="prog-comms">—</td><td>Email, Legal, Marketing</td></tr>
+        <tr><td><span class="status-dot" id="dot-business"></span>Business</td><td id="prog-business">—</td><td>Growth &amp; Branding</td></tr>
+        <tr><td><span class="status-dot" id="dot-devops"></span>Developer</td><td id="prog-devops">—</td><td>CI/CD, Pint, Larastan, Failed Jobs</td></tr>
+        <tr><td><span class="status-dot" id="dot-optional"></span>Optional</td><td id="prog-optional">—</td><td>Enhancements</td></tr>
+        <tr><td><span class="status-dot" id="dot-testing"></span>Final Testing</td><td id="prog-testing">—</td><td>Pre-Launch QA + Auth Flows</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  Originally by <strong>Saurabh Kailas Damale</strong> · Full-Stack Developer (PHP / Laravel / MERN)<br>
+  Enhanced with Laravel-specific items &amp; detailed how-to explanations · April 2026 ✅
+</footer>
+
+<script>
+  const STATE_KEY = 'deployment_checklist_v3';
+
+  function loadState() {
+    try { return JSON.parse(localStorage.getItem(STATE_KEY)) || {}; } catch { return {}; }
+  }
+  function saveState(state) {
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  function getItemId(el) {
+    const items = Array.from(document.querySelectorAll('.check-item'));
+    return 'item_' + items.indexOf(el);
+  }
+
+  function toggleCheck(el) {
+    el.classList.toggle('checked');
+    const state = loadState();
+    state[getItemId(el)] = el.classList.contains('checked');
+    saveState(state);
+    updateProgress();
+  }
+
+  function toggleDetail(event, btn) {
+    event.stopPropagation();
+    const checkItem = btn.closest('.check-item');
+    const panel = checkItem.querySelector('.detail-panel');
+    if (!panel) return;
+    const isOpen = panel.classList.contains('open');
+    // close all others in this section
+    checkItem.closest('.section-body').querySelectorAll('.detail-panel.open').forEach(p => {
+      p.classList.remove('open');
+      const b = p.closest('.check-item').querySelector('.info-btn');
+      if (b) b.classList.remove('open');
+    });
+    if (!isOpen) {
+      panel.classList.add('open');
+      btn.classList.add('open');
+    }
+  }
+
+  function toggleSection(header) {
+    const section = header.closest('.section');
+    section.classList.toggle('open');
+  }
+
+  function updateProgress() {
+    const allItems = document.querySelectorAll('.check-item');
+    const allChecked = document.querySelectorAll('.check-item.checked');
+    const total = allItems.length;
+    const done = allChecked.length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressText').textContent = `${done} / ${total} (${pct}%)`;
+
+    const sections = ['seo','analytics','security','backups','technical','comms','business','devops','optional','testing'];
+    sections.forEach(id => {
+      const section = document.querySelector(`[data-section="${id}"]`);
+      if (!section) return;
+      const items = section.querySelectorAll('.check-item');
+      const checked = section.querySelectorAll('.check-item.checked');
+      const t = items.length, d = checked.length;
+      const badge = document.getElementById(`badge-${id}`);
+      if (badge) {
+        badge.textContent = `${d} / ${t}`;
+        badge.className = 'section-badge' + (d === t && t > 0 ? ' complete' : '');
+      }
+      const dot = document.getElementById(`dot-${id}`);
+      const prog = document.getElementById(`prog-${id}`);
+      if (dot) dot.className = 'status-dot' + (d === t && t > 0 ? ' active' : '');
+      if (prog) prog.textContent = t > 0 ? `${d} / ${t} (${Math.round(d/t*100)}%)` : '—';
+    });
+  }
+
+  function resetAll() {
+    if (!confirm('Reset all checkboxes? This cannot be undone.')) return;
+    document.querySelectorAll('.check-item.checked').forEach(el => el.classList.remove('checked'));
+    saveState({});
+    updateProgress();
+  }
+
+  function restoreState() {
+    const state = loadState();
+    const items = document.querySelectorAll('.check-item');
+    items.forEach((el, i) => {
+      if (state['item_' + i]) el.classList.add('checked');
+    });
+    updateProgress();
+  }
+
+  restoreState();
+</script>
+</body>
+</html>
